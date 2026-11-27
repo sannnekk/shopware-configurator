@@ -55,7 +55,9 @@
 		},
 		"promotion": {
 			"includeConfiguratorOptionsLabel": "Auch auf Konfigurator-Optionen anwenden",
-			"includeConfiguratorOptionsHelpText": "Ohne diese Option gilt der Rabatt nur für den Basis-Produktpreis. Wenn aktiv, gilt er auch für die Konfigurator-Optionen sowie Einrichtungs- und Filmkosten."
+			"includeConfiguratorOptionsHelpText": "Ohne diese Option gilt der Rabatt nur für den Basis-Produktpreis. Wenn aktiv, gilt er auch für die Konfigurator-Optionen sowie Einrichtungs- und Filmkosten.",
+			"applyAfterPreviousDiscountsLabel": "Nach vorherigen Rabatten berechnen",
+			"applyAfterPreviousDiscountsHelpText": "Der Prozentsatz wird von dem Betrag berechnet, der nach den vorher berechneten Rabatten (Aktionen mit höherer Priorität) übrig bleibt. Beispiel Vorkasse: Stiftpreis abzüglich 4 %, dazu Druck-, Einrichtungs- und Filmkosten, und davon 2 %."
 		}
 	}
 }

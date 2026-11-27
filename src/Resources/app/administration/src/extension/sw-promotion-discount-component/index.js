@@ -22,6 +22,7 @@ Component.override('sw-promotion-discount-component', {
 			const setting = this.repositoryFactory.create('hmnet_promotion_discount_setting').create()
 			setting.promotionDiscountId = this.discount.id
 			setting.includeConfiguratorOptions = false
+			setting.applyAfterPreviousDiscounts = false
 
 			this.discount.extensions.hmnetSetting = setting
 		},

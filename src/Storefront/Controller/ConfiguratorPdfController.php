@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace HMnet\Configurator\Storefront\Controller;
 
 use Doctrine\DBAL\Connection;
+use HMnet\Configurator\Service\ConfiguratorLineItemHandler;
 use HMnet\Configurator\Service\ConfiguratorPriceService;
+use HMnet\Configurator\Twig\ConfiguratorPriceExtension;
+use Shopware\Core\Checkout\Cart\Cart;
+use Shopware\Core\Checkout\Cart\LineItem\LineItem;
+use Shopware\Core\Checkout\Cart\SalesChannel\CartService;
 use Shopware\Core\Checkout\Document\Renderer\RenderedDocument;
 use Shopware\Core\Checkout\Document\Service\PdfRenderer;
 use Shopware\Core\Checkout\Order\OrderEntity;
@@ -37,6 +42,8 @@ class ConfiguratorPdfController extends StorefrontController
 		private readonly ConfiguratorPriceService $priceService,
 		private readonly Connection $connection,
 		private readonly ThemeConfigValueAccessor $themeConfigValueAccessor,
+		private readonly CartService $cartService,
+		private readonly ConfiguratorPriceExtension $priceExtension,
 		private readonly string $projectDir = ''
 	) {}
 
@@ -74,8 +81,43 @@ class ConfiguratorPdfController extends StorefrontController
 			$productImageUrl = $this->mediaToDataUri($coverUrl);
 		}
 
+		return $this->renderQuote('@HMnetConfigurator/documents/configurator-quote.html.twig', 'angebot.pdf', [
+			'shop' => $shop,
+			'product' => $product,
+			'productImageUrl' => $productImageUrl,
+			'quantity' => $priceResult['adjustedQuantity'] ?? $quantity,
+			'priceData' => $priceData,
+		], $salesChannelContext);
+	}
+
+	/**
+	 * The same quote as on the product page, for the whole cart ("Angebot als PDF" in the cart and
+	 * the off-canvas cart). GET, as it only reads the cart of the current session.
+	 */
+	#[Route(path: '/hmnet/configurator/cart-pdf', name: 'frontend.hmnet.configurator.cart.pdf', methods: ['GET'])]
+	public function cartPdf(SalesChannelContext $salesChannelContext): Response
+	{
+		$cart = $this->cartService->getCart($salesChannelContext->getToken(), $salesChannelContext);
+
+		if ($cart->getLineItems()->count() === 0) {
+			return $this->redirectToRoute('frontend.checkout.cart.page');
+		}
+
+		return $this->renderQuote('@HMnetConfigurator/documents/cart-quote.html.twig', 'angebot-warenkorb.pdf', [
+			'shop' => $this->buildShopData($salesChannelContext),
+			...$this->buildCartData($cart, $salesChannelContext),
+		], $salesChannelContext);
+	}
+
+	/**
+	 * Renders a quote template with the shared parameters and returns it as PDF download.
+	 *
+	 * @param array<string, mixed> $parameters
+	 */
+	private function renderQuote(string $template, string $fileName, array $parameters, SalesChannelContext $salesChannelContext): Response
+	{
 		$document = new RenderedDocument(number: 'ANG-' . date('Ymd-His'));
-		$document->setTemplate('@HMnetConfigurator/documents/configurator-quote.html.twig');
+		$document->setTemplate($template);
 		$document->setContext($salesChannelContext->getContext());
 		$languageId = $salesChannelContext->getLanguageId();
 		$criteria = (new Criteria([$languageId]))->addAssociation('locale');
@@ -86,13 +128,9 @@ class ConfiguratorPdfController extends StorefrontController
 			$languageId,
 			$language
 		));
-		$document->setName('angebot.pdf');
+		$document->setName($fileName);
 		$document->setParameters([
-			'shop' => $shop,
-			'product' => $product,
-			'productImageUrl' => $productImageUrl,
-			'quantity' => $priceResult['adjustedQuantity'] ?? $quantity,
-			'priceData' => $priceData,
+			...$parameters,
 			'currencySymbol' => $salesChannelContext->getCurrency()->getSymbol(),
 			'generatedAt' => new \DateTimeImmutable(),
 			'context' => $salesChannelContext,
@@ -100,12 +138,148 @@ class ConfiguratorPdfController extends StorefrontController
 
 		$content = $this->pdfRenderer->render($document);
 
-		$response = new Response($content, Response::HTTP_OK, [
+		return new Response($content, Response::HTTP_OK, [
 			'Content-Type' => 'application/pdf',
-			'Content-Disposition' => 'attachment; filename="angebot.pdf"',
+			'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
 		]);
+	}
 
-		return $response;
+	/**
+	 * Cart contents in the shape of the product quote: one entry per product with the same rows
+	 * (product price, options, setup and film costs), the remaining positions (discounts,
+	 * promotions, shipping) and the cart totals. The configurator only supports net prices, so
+	 * the cart amounts are net like the ones of the product quote.
+	 *
+	 * @return array{items: list<array<string, mixed>>, furtherPositions: list<array<string, mixed>>, shipping: array<string, mixed>, totals: array<string, float>}
+	 */
+	private function buildCartData(Cart $cart, SalesChannelContext $context): array
+	{
+		$items = [];
+		$furtherPositions = [];
+
+		foreach ($cart->getLineItems() as $lineItem) {
+			if ($lineItem->getType() === LineItem::PRODUCT_LINE_ITEM_TYPE) {
+				$items[] = $this->buildCartProduct($lineItem);
+
+				continue;
+			}
+
+			$price = $lineItem->getPrice();
+			$furtherPositions[] = [
+				'label' => (string) $lineItem->getLabel(),
+				'quantity' => $lineItem->getQuantity(),
+				'unit' => $price?->getUnitPrice() ?? 0.0,
+				'total' => $price?->getTotalPrice() ?? 0.0,
+			];
+		}
+
+		$shippingMethod = $context->getShippingMethod();
+		$shipping = [
+			'name' => (string) ($shippingMethod->getTranslation('name') ?? $shippingMethod->getName()),
+			'total' => $cart->getShippingCosts()->getTotalPrice(),
+		];
+
+		$furtherPositions[] = [
+			'label' => 'Versandkosten - ' . $shipping['name'],
+			'quantity' => 1,
+			'unit' => $shipping['total'],
+			'total' => $shipping['total'],
+		];
+
+		$price = $cart->getPrice();
+
+		return [
+			'items' => $items,
+			'furtherPositions' => $furtherPositions,
+			'shipping' => $shipping,
+			'totals' => [
+				'netTotal' => $price->getNetPrice(),
+				'taxAmount' => $price->getCalculatedTaxes()->getAmount(),
+				'grossTotal' => $price->getTotalPrice(),
+			],
+		];
+	}
+
+	/**
+	 * Rows of one product, built like the product quote (see ConfiguratorPriceService::calculate):
+	 * product price, one row per option, then the setup and film costs per option.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function buildCartProduct(LineItem $lineItem): array
+	{
+		$price = $lineItem->getPrice();
+		$quantity = $lineItem->getQuantity();
+
+		// Product price without the options (the cart folds the options into the line item price)
+		$base = $this->priceExtension->getDisplayPrice($lineItem);
+
+		$rows = [[
+			'label' => 'Preis des Werbeartikels',
+			'quantity' => $quantity,
+			'unit' => $base['unitPrice'] ?? $price?->getUnitPrice() ?? 0.0,
+			'total' => $base['totalPrice'] ?? $price?->getTotalPrice() ?? 0.0,
+			'isProduct' => true,
+		]];
+
+		$setupRows = [];
+		$filmRows = [];
+
+		foreach ($lineItem->getChildren()->filterType(ConfiguratorLineItemHandler::TYPE) as $option) {
+			$payload = $option->getPayload();
+
+			// e.g. "Druck auf Etui Tampondruck", like the product quote
+			$label = implode(' ', array_filter([
+				(string) ($payload['fieldName'] ?? ''),
+				(string) ($payload['optionName'] ?? ''),
+				(string) ($payload['possibilityName'] ?? ''),
+			], static fn (string $part): bool => trim($part) !== ''));
+			$label = $label !== '' ? $label : (string) $option->getLabel();
+
+			$rows[] = [
+				'label' => $label,
+				'quantity' => $option->getQuantity(),
+				'unit' => $option->getPrice()?->getUnitPrice() ?? 0.0,
+				'total' => $option->getPrice()?->getTotalPrice() ?? 0.0,
+				'isProduct' => false,
+			];
+
+			// One-off costs per option; the multiplicator is e.g. the number of print colours
+			$multiplicator = (float) ($payload['multiplicator'] ?? 1.0);
+			$surchargeQuantity = max(1, (int) round($multiplicator));
+
+			foreach (['setupPrice' => 'Einrichtung: ', 'filmPrice' => 'Film: '] as $key => $prefix) {
+				$unit = (float) ($payload[$key] ?? 0.0);
+
+				if ($unit <= 0) {
+					continue;
+				}
+
+				$row = [
+					'label' => $prefix . $label,
+					'quantity' => $surchargeQuantity,
+					'unit' => $unit,
+					// same amount the cart charges (SetupFilmLineItemHandler)
+					'total' => $unit * $multiplicator,
+					'isProduct' => false,
+				];
+
+				if ($key === 'setupPrice') {
+					$setupRows[] = $row;
+				} else {
+					$filmRows[] = $row;
+				}
+			}
+		}
+
+		$coverUrl = $lineItem->getCover()?->getUrl();
+
+		return [
+			'productNumber' => (string) ($lineItem->getPayloadValue('productNumber') ?? ''),
+			'name' => (string) $lineItem->getLabel(),
+			'imageUrl' => $coverUrl !== null ? $this->mediaToDataUri($coverUrl) : null,
+			'rows' => [...$rows, ...$setupRows, ...$filmRows],
+		];
 	}
 
 	private function parseRequestPayload(Request $request): array

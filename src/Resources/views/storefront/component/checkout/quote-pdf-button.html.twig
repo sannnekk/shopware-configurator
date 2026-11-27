@@ -1,0 +1,20 @@
+{#
+    "Angebot als PDF" for the whole cart: downloads the quote of the product page with all cart
+    positions, see ConfiguratorPdfController::cartPdf(). Used on the cart page and in the
+    off-canvas cart; only rendered when the cart has items.
+
+    @var cart  Cart
+#}
+{% block hmnet_configurator_cart_quote_pdf %}
+    {% if cart and cart.lineItems.count > 0 %}
+        <div class="checkout-aside-action hmnet-cart-quote-pdf d-grid">
+            <a href="{{ path('frontend.hmnet.configurator.cart.pdf') }}"
+               class="btn btn-secondary mb-2"
+               rel="nofollow"
+               download
+               title="{{ 'hmnet-configurator.cart.quotePdf'|trans|striptags }}">
+                {{ 'hmnet-configurator.cart.quotePdf'|trans|sw_sanitize }}
+            </a>
+        </div>
+    {% endif %}
+{% endblock %}

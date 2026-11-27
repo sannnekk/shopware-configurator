@@ -34,4 +34,12 @@ class PromotionDiscountSettingEntity extends Entity
 	 */
 	#[Field(type: FieldType::BOOL, api: true, column: 'include_configurator_options')]
 	public bool $includeConfiguratorOptions = false;
+
+	/**
+	 * When enabled, a percentage discount is taken from the amount left after the discounts
+	 * calculated before it (higher promotion priority), e.g. 2% for prepayment on the price
+	 * after the 4% discount. Otherwise Shopware takes every percentage from the full price.
+	 */
+	#[Field(type: FieldType::BOOL, api: true, column: 'apply_after_previous_discounts')]
+	public bool $applyAfterPreviousDiscounts = false;
 }

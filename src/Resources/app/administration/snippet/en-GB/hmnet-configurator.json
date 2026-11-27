@@ -55,7 +55,9 @@
 		},
 		"promotion": {
 			"includeConfiguratorOptionsLabel": "Also apply to configurator options",
-			"includeConfiguratorOptionsHelpText": "Without this option the discount only applies to the base product price. When enabled, it also applies to the configurator options and setup/film costs."
+			"includeConfiguratorOptionsHelpText": "Without this option the discount only applies to the base product price. When enabled, it also applies to the configurator options and setup/film costs.",
+			"applyAfterPreviousDiscountsLabel": "Calculate after previous discounts",
+			"applyAfterPreviousDiscountsHelpText": "The percentage is taken from the amount left after the discounts calculated before (promotions with a higher priority). Example prepayment: product price minus 4%, plus print, setup and film costs, and 2% of that."
 		}
 	}
 }

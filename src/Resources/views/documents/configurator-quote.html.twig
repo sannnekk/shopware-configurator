@@ -307,6 +307,9 @@
 			max-height: 26px;
 			display: block;
 		}
+
+		{# extra styles of templates extending this one, e.g. cart-quote.html.twig #}
+		{% block hmnet_quote_styles %}{% endblock %}
 	</style>
 </head>
 <body>
@@ -376,13 +379,16 @@
 
 	<hr class="sep" />
 
+	{% block hmnet_quote_subject %}
 	<p class="subject">Ihr Angebot: {{ product.translated.name|default(product.name) }}</p>
+	{% endblock %}
 
 	<p class="salutation">
 		Sehr geehrte Damen und Herren,<br/>
 		gerne überreichen wir Ihnen nachstehend folgendes Angebot:
 	</p>
 
+	{% block hmnet_quote_positions %}
 	<table class="article-table">
 		<tr>
 			<td class="text">
@@ -438,7 +444,9 @@
 			{% endfor %}
 		</tbody>
 	</table>
+	{% endblock %}
 
+	{% block hmnet_quote_info %}
 	{# Versand / Lieferung / Zahlung — adjust text as needed #}
 	<table class="info-table">
 		<tr>
@@ -454,7 +462,9 @@
 			<td>nach Druckfreigabe mit 2% Skonto</td>
 		</tr>
 	</table>
+	{% endblock %}
 
+	{% block hmnet_quote_totals %}
 	<table class="totals-outer">
 		<tr>
 			<td style="width: 55%;"></td>
@@ -476,6 +486,7 @@
 			</td>
 		</tr>
 	</table>
+	{% endblock %}
 </div>
 
 
@@ -496,7 +507,9 @@
 					Ihre Druckdaten senden Sie uns bitte per E-Mail an:<br/>
 					<a href="mailto:{{ contactDruckdatenEmail }}">{{ contactDruckdatenEmail }}</a>
 				</div>
-				<div class="page-num">Seite -2-</div>
+				{% block hmnet_quote_page2_number %}
+	<div class="page-num">Seite -2-</div>
+	{% endblock %}
 			</td>
 		</tr>
 	</table>
@@ -639,9 +652,11 @@
 					10.3 Soweit eine Bestimmung dieses Vertrages ungültig oder undurchsetzbar ist oder wird, bleiben die übrigen Bestimmungen dieses Vertrages hiervon unberührt.
 				</p>
 
-				<p style="font-size: 7.5pt; color: #888; margin-top: 10px;">
+				{% block hmnet_quote_agb_page_number %}
+	<p style="font-size: 7.5pt; color: #888; margin-top: 10px;">
 					Seite 3 von 3
 				</p>
+	{% endblock %}
 		</div>
 	</div>
 

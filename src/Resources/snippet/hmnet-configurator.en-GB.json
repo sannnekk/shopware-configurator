@@ -1,34 +1,35 @@
 {
-  "hmnet-configurator": {
-    "taxWarning": {
-      "title": "Not supported",
-      "message": "The product configurator only supports net prices. Please switch the tax status of your shop to \"net\" to use the configurator."
-    },
-    "select": {
-      "defaultLabel": "Please select"
-    },
-    "breakdown": {
-      "title": "Setup and film costs",
-      "setupLabel": "Setup: %option%%possibility%",
-      "filmLabel": "Film: %option%%possibility%"
-    },
-    "total": {
-      "net": "Total price NET",
-      "tax": "plus VAT",
-      "gross": "Price incl. VAT"
-    },
-    "status": {
-      "calculating": "Updating prices ..."
-    },
-    "cart": {
-      "configurationTitle": "Configuration",
-      "configurationCount": "Selected options: %count%",
-      "configurationTotal": "Total",
-      "basePrice": "Base price",
-      "setupCosts": "Setup price",
-      "filmCosts": "Film price",
-      "oneTime": "one-time",
-      "included": "included"
+    "hmnet-configurator": {
+        "taxWarning": {
+            "title": "Not supported",
+            "message": "The product configurator only supports net prices. Please switch the tax status of your shop to \"net\" to use the configurator."
+        },
+        "select": {
+            "defaultLabel": "Please select"
+        },
+        "breakdown": {
+            "title": "Setup and film costs",
+            "setupLabel": "Setup: %option%%possibility%",
+            "filmLabel": "Film: %option%%possibility%"
+        },
+        "total": {
+            "net": "Total price NET",
+            "tax": "plus VAT",
+            "gross": "Price incl. VAT"
+        },
+        "status": {
+            "calculating": "Updating prices ..."
+        },
+        "cart": {
+            "configurationTitle": "Configuration",
+            "configurationCount": "Selected options: %count%",
+            "configurationTotal": "Total",
+            "basePrice": "Base price",
+            "setupCosts": "Setup price",
+            "filmCosts": "Film price",
+            "oneTime": "one-time",
+            "included": "included",
+            "quotePdf": "Quote as PDF"
+        }
     }
-  }
 }

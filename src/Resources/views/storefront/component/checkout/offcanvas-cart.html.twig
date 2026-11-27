@@ -1,0 +1,10 @@
+{% sw_extends '@Storefront/storefront/component/checkout/offcanvas-cart.html.twig' %}
+
+{# "Angebot als PDF" below "Zur Kasse" #}
+{% block component_offcanvas_cart_actions_checkout %}
+    {{ parent() }}
+
+    {% sw_include '@HMnetConfigurator/storefront/component/checkout/quote-pdf-button.html.twig' with {
+        cart: page.cart
+    } only %}
+{% endblock %}

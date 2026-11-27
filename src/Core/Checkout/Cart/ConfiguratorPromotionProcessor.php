@@ -31,16 +31,25 @@ use Symfony\Contracts\Service\ResetInterface;
  * costs to the product price (priority 0), so by default a discount only applies to the base
  * product price.
  *
- * For percentage discounts flagged with "include configurator options" this processor adds the
- * missing discount on the option share of every discounted product afterwards.
+ * Two per-discount settings (hmnet_promotion_discount_setting) adjust percentage discounts
+ * afterwards, in the order the promotions were calculated (highest priority first):
+ * - "include configurator options": adds the discount on the option share of every discounted
+ *   product
+ * - "apply after previous discounts": Shopware takes every percentage from the full price; this
+ *   takes it from what is left after the discounts calculated before, e.g. for prepayment:
+ *   (product price - 4%) + options + setup/film costs, and 2% of that sum.
  */
 class ConfiguratorPromotionProcessor implements CartProcessorInterface, ResetInterface
 {
 	/**
-	 * Payload key holding the discount total after it was extended. Used to detect items which
-	 * already contain the extension, e.g. promotions restored from an order.
+	 * Payload key holding the discount total after it was adjusted. Used to detect items which
+	 * already contain the adjustments, e.g. promotions restored from an order.
 	 */
 	public const PAYLOAD_EXTENDED_TOTAL = 'hmnetWholeCartTotal';
+
+	private const SETTING_INCLUDE_OPTIONS = 'include_configurator_options';
+
+	private const SETTING_AFTER_PREVIOUS = 'apply_after_previous_discounts';
 
 	private const SUPPORTED_SCOPES = [
 		PromotionDiscountEntity::SCOPE_CART,
@@ -54,9 +63,9 @@ class ConfiguratorPromotionProcessor implements CartProcessorInterface, ResetInt
 	];
 
 	/**
-	 * @var array<string, list<string>>
+	 * @var array<string, array<string, array<string, bool>>>
 	 */
-	private array $flaggedDiscountIds = [];
+	private array $settings = [];
 
 	public function __construct(
 		private readonly Connection $connection,
@@ -70,33 +79,47 @@ class ConfiguratorPromotionProcessor implements CartProcessorInterface, ResetInt
 		SalesChannelContext $context,
 		CartBehavior $behavior
 	): void {
-		$discountItems = $toCalculate->getLineItems()
-			->filterType(PromotionProcessor::LINE_ITEM_TYPE)
-			->filter(fn(LineItem $item) => $this->isSupported($item));
-
-		if ($discountItems->count() === 0) {
-			return;
-		}
+		// All promotions in the order they were calculated, as earlier ones reduce later ones
+		$promotionItems = array_values($toCalculate->getLineItems()->filterType(PromotionProcessor::LINE_ITEM_TYPE)->getElements());
 
 		$discountIds = array_values(array_unique(array_map(
 			fn(LineItem $item) => (string) $item->getPayloadValue('discountId'),
-			$discountItems->getElements()
+			array_filter($promotionItems, fn(LineItem $item) => $this->isSupported($item))
 		)));
 
-		$flagged = $this->loadFlaggedDiscountIds($discountIds);
+		if ($discountIds === []) {
+			return;
+		}
 
-		foreach ($discountItems as $discountItem) {
-			if (!\in_array($discountItem->getPayloadValue('discountId'), $flagged, true)) {
-				continue;
+		$settings = $this->loadSettings($discountIds);
+		$previousItems = [];
+
+		foreach ($promotionItems as $discountItem) {
+			$setting = $settings[(string) $discountItem->getPayloadValue('discountId')] ?? null;
+
+			if ($setting !== null && $this->isSupported($discountItem) && !$this->isAlreadyExtended($discountItem)) {
+				if ($setting[self::SETTING_INCLUDE_OPTIONS]) {
+					$this->extendDiscount($discountItem, $toCalculate, $context);
+				}
+
+				if ($setting[self::SETTING_AFTER_PREVIOUS]) {
+					$this->applyAfterPreviousDiscounts($discountItem, $previousItems, $context);
+				}
+
+				$price = $discountItem->getPrice();
+
+				if ($price !== null) {
+					$discountItem->setPayloadValue(self::PAYLOAD_EXTENDED_TOTAL, $price->getTotalPrice());
+				}
 			}
 
-			$this->extendDiscount($discountItem, $toCalculate, $context);
+			$previousItems[] = $discountItem;
 		}
 	}
 
 	public function reset(): void
 	{
-		$this->flaggedDiscountIds = [];
+		$this->settings = [];
 	}
 
 	private function isSupported(LineItem $item): bool
@@ -115,7 +138,7 @@ class ConfiguratorPromotionProcessor implements CartProcessorInterface, ResetInt
 	{
 		$price = $discountItem->getPrice();
 
-		if ($price === null || $this->isAlreadyExtended($discountItem, $price)) {
+		if ($price === null) {
 			return;
 		}
 
@@ -171,7 +194,6 @@ class ConfiguratorPromotionProcessor implements CartProcessorInterface, ResetInt
 		);
 
 		$discountItem->setPrice($extendedPrice);
-		$discountItem->setPayloadValue(self::PAYLOAD_EXTENDED_TOTAL, $extendedPrice->getTotalPrice());
 
 		// Spread the extra discount over the composition so orders and refunds show it per product
 		foreach ($optionTotals as $index => $itemOptionTotal) {
@@ -182,11 +204,113 @@ class ConfiguratorPromotionProcessor implements CartProcessorInterface, ResetInt
 		$discountItem->setPayloadValue('composition', $composition);
 	}
 
-	private function isAlreadyExtended(LineItem $discountItem, CalculatedPrice $price): bool
+	/**
+	 * Takes the percentage from what is left after the discounts calculated before: reduces the
+	 * discount by percentage × the previous discounts on the same products.
+	 *
+	 * @param list<LineItem> $previousItems promotions calculated before this one
+	 */
+	private function applyAfterPreviousDiscounts(LineItem $discountItem, array $previousItems, SalesChannelContext $context): void
 	{
+		$price = $discountItem->getPrice();
+		$percentage = abs((float) $discountItem->getPayloadValue('value'));
+		$composition = $discountItem->getPayloadValue('composition');
+
+		if ($price === null || $percentage <= 0.0 || !\is_array($composition) || $previousItems === []) {
+			return;
+		}
+
+		$coveredIds = [];
+		foreach ($composition as $entry) {
+			$coveredIds[(string) ($entry['id'] ?? '')] = true;
+		}
+
+		// Share of every previous discount that was given on the products of this discount
+		$previousPrices = new PriceCollection();
+		$previousPerProduct = [];
+
+		foreach ($previousItems as $previousItem) {
+			$previousPrice = $previousItem->getPrice();
+			$previousComposition = $previousItem->getPayloadValue('composition');
+
+			if ($previousPrice === null || !\is_array($previousComposition)) {
+				continue;
+			}
+
+			$previousTotal = 0.0;
+			$covered = 0.0;
+
+			foreach ($previousComposition as $entry) {
+				$amount = abs((float) ($entry['discount'] ?? 0.0));
+				$previousTotal += $amount;
+				$id = (string) ($entry['id'] ?? '');
+
+				if (isset($coveredIds[$id])) {
+					$covered += $amount;
+					$previousPerProduct[$id] = ($previousPerProduct[$id] ?? 0.0) + $amount;
+				}
+			}
+
+			if ($previousTotal <= 0.0 || $covered <= 0.0) {
+				continue;
+			}
+
+			$ratio = $covered / $previousTotal;
+
+			$previousPrices->add(new CalculatedPrice(
+				$previousPrice->getTotalPrice() * $ratio,
+				$previousPrice->getTotalPrice() * $ratio,
+				$this->scaleTaxes($previousPrice->getCalculatedTaxes(), $ratio),
+				$previousPrice->getTaxRules(),
+				1
+			));
+		}
+
+		if ($previousPrices->count() === 0) {
+			return;
+		}
+
+		// The previous discounts are negative, so this is the (positive) amount to give back
+		$relief = $this->percentageCalculator->calculate(-$percentage, $previousPrices, $context);
+
+		if ($relief->getTotalPrice() <= 0.0) {
+			return;
+		}
+
+		$taxes = PriceUtils::cloneTaxes($price->getCalculatedTaxes());
+		PriceUtils::mergeTaxes($taxes, $relief->getCalculatedTaxes());
+
+		$discountItem->setPrice(new CalculatedPrice(
+			$price->getUnitPrice() + $relief->getTotalPrice(),
+			$price->getTotalPrice() + $relief->getTotalPrice(),
+			$taxes,
+			$price->getTaxRules()->count() > 0 ? $price->getTaxRules() : $relief->getTaxRules(),
+			$price->getQuantity()
+		));
+
+		// Keep the per-product discounts of the composition in line with the new total
+		$previousSum = array_sum($previousPerProduct);
+
+		foreach ($composition as $index => $entry) {
+			$id = (string) ($entry['id'] ?? '');
+
+			if (!isset($previousPerProduct[$id]) || $previousSum <= 0.0) {
+				continue;
+			}
+
+			$share = $relief->getTotalPrice() * $previousPerProduct[$id] / $previousSum;
+			$composition[$index]['discount'] = max(0.0, (float) ($entry['discount'] ?? 0.0) - $share);
+		}
+
+		$discountItem->setPayloadValue('composition', $composition);
+	}
+
+	private function isAlreadyExtended(LineItem $discountItem): bool
+	{
+		$price = $discountItem->getPrice();
 		$extendedTotal = $discountItem->getPayloadValue(self::PAYLOAD_EXTENDED_TOTAL);
 
-		return $extendedTotal !== null && abs((float) $extendedTotal - $price->getTotalPrice()) < 0.0001;
+		return $price !== null && $extendedTotal !== null && abs((float) $extendedTotal - $price->getTotalPrice()) < 0.0001;
 	}
 
 	/**
@@ -288,29 +412,39 @@ class ConfiguratorPromotionProcessor implements CartProcessorInterface, ResetInt
 	}
 
 	/**
+	 * Discounts with at least one setting enabled, keyed by discount id
+	 *
 	 * @param list<string> $discountIds
 	 *
-	 * @return list<string>
+	 * @return array<string, array<string, bool>>
 	 */
-	private function loadFlaggedDiscountIds(array $discountIds): array
+	private function loadSettings(array $discountIds): array
 	{
 		sort($discountIds);
 		$cacheKey = implode(',', $discountIds);
 
-		if (\array_key_exists($cacheKey, $this->flaggedDiscountIds)) {
-			return $this->flaggedDiscountIds[$cacheKey];
+		if (\array_key_exists($cacheKey, $this->settings)) {
+			return $this->settings[$cacheKey];
 		}
 
-		/** @var list<string> $flagged */
-		$flagged = $this->connection->fetchFirstColumn(
-			'SELECT LOWER(HEX(`promotion_discount_id`))
+		$rows = $this->connection->fetchAllAssociative(
+			'SELECT LOWER(HEX(`promotion_discount_id`)) AS `id`, `include_configurator_options`, `apply_after_previous_discounts`
 			FROM `hmnet_promotion_discount_setting`
-			WHERE `include_configurator_options` = 1
+			WHERE (`include_configurator_options` = 1 OR `apply_after_previous_discounts` = 1)
 			AND `promotion_discount_id` IN (:ids)',
 			['ids' => Uuid::fromHexToBytesList($discountIds)],
 			['ids' => ArrayParameterType::BINARY]
 		);
 
-		return $this->flaggedDiscountIds[$cacheKey] = $flagged;
+		$settings = [];
+
+		foreach ($rows as $row) {
+			$settings[(string) $row['id']] = [
+				self::SETTING_INCLUDE_OPTIONS => (bool) $row[self::SETTING_INCLUDE_OPTIONS],
+				self::SETTING_AFTER_PREVIOUS => (bool) $row[self::SETTING_AFTER_PREVIOUS],
+			];
+		}
+
+		return $this->settings[$cacheKey] = $settings;
 	}
 }

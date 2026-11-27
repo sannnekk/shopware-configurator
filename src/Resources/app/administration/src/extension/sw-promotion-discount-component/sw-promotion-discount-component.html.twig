@@ -9,5 +9,13 @@
             :help-text="$tc('hmnet-configurator.promotion.includeConfiguratorOptionsHelpText')"
             :disabled="isEditingDisabled"
         />
+
+        <mt-switch
+            v-model="discount.extensions.hmnetSetting.applyAfterPreviousDiscounts"
+            bordered
+            :label="$tc('hmnet-configurator.promotion.applyAfterPreviousDiscountsLabel')"
+            :help-text="$tc('hmnet-configurator.promotion.applyAfterPreviousDiscountsHelpText')"
+            :disabled="isEditingDisabled"
+        />
     </template>
 {% endblock %}

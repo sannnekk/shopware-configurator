@@ -102,6 +102,8 @@
             <argument type="service" id="HMnet\Configurator\Service\ConfiguratorPriceService" />
             <argument type="service" id="Doctrine\DBAL\Connection" />
             <argument type="service" id="Shopware\Storefront\Theme\ThemeConfigValueAccessor" />
+            <argument type="service" id="Shopware\Core\Checkout\Cart\SalesChannel\CartService" />
+            <argument type="service" id="HMnet\Configurator\Twig\ConfiguratorPriceExtension" />
             <argument>%kernel.project_dir%</argument>
             <tag name="controller.service_arguments" />
             <call method="setContainer">
