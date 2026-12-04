@@ -1,0 +1,61 @@
+{% block hmnet_order_configurator_modal %}
+<sw-modal
+    class="hmnet-order-configurator-modal"
+    :title="$t('hmnet-configurator.orderCreate.modalTitle')"
+    :is-loading="isLoading"
+    variant="default"
+    @modal-close="onCancel"
+>
+    <p class="hmnet-order-configurator-modal__product">
+        <strong>{{ productLabel }}</strong>
+        &middot; {{ $t('hmnet-configurator.orderCreate.quantity', { quantity: lineItem.quantity }) }}
+    </p>
+
+    <template v-if="!isLoading">
+        <p
+            v-if="fields.length === 0"
+            class="hmnet-order-configurator-modal__empty"
+        >
+            {{ $t('hmnet-configurator.orderCreate.noFields') }}
+        </p>
+
+        <mt-select
+            v-for="field in fields"
+            :key="field.id"
+            class="hmnet-order-configurator-modal__field"
+            :label="fieldName(field)"
+            :options="fieldOptions(field)"
+            :model-value="selection[field.id]"
+            :required="field.isRequired"
+            :error="showErrors && missingRequiredFieldIds.includes(field.id) ? { detail: $t('hmnet-configurator.orderCreate.requiredError') } : null"
+            :disabled="isSaving"
+            @update:model-value="(value) => onSelect(field.id, value)"
+        />
+
+        <p class="hmnet-order-configurator-modal__hint">
+            {{ $t('hmnet-configurator.orderCreate.minimumQuantityHint') }}
+        </p>
+    </template>
+
+    <template #modal-footer>
+        <mt-button
+            size="small"
+            variant="secondary"
+            :disabled="isSaving"
+            @click="onCancel"
+        >
+            {{ $t('global.default.cancel') }}
+        </mt-button>
+
+        <mt-button
+            size="small"
+            variant="primary"
+            :is-loading="isSaving"
+            :disabled="isLoading || fields.length === 0"
+            @click="onSave"
+        >
+            {{ $t('global.default.apply') }}
+        </mt-button>
+    </template>
+</sw-modal>
+{% endblock %}

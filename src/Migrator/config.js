@@ -2,17 +2,17 @@ export const config = {
 	oldDb: {
 		host: 'localhost',
 		port: 3306,
-		user: '',
-		password: '',
-		database: '',
+		user: 'migrator',
+		password: '0o8&z44Ek',
+		database: 'pen4you',
 		charset: 'utf8mb4',
 	},
 	newDb: {
 		host: 'localhost',
 		port: 3306,
-		user: '',
-		password: '',
-		database: '',
+		user: 'migrator',
+		password: '0o8&z44Ek',
+		database: 'pen4u',
 		charset: 'utf8mb4',
 	},
 	entityMap: {

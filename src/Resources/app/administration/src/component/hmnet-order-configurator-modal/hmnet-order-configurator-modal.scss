@@ -1,0 +1,29 @@
+.hmnet-order-configurator-modal {
+	&__product {
+		margin-bottom: 20px;
+	}
+
+	&__field {
+		margin-bottom: 16px;
+	}
+
+	&__hint,
+	&__empty {
+		color: #52667a;
+		font-size: 13px;
+	}
+}
+
+// Order creation grid: nested line items button in front of the product name,
+// same layout as in the order detail (sw-order-line-items-grid.scss)
+.hmnet-order-create-item-product {
+	display: flex;
+	align-items: center;
+
+	.sw-order-line-items-grid__item-nested-indicator {
+		display: inline-block;
+		flex-shrink: 0;
+		height: var(--scale-size-24);
+		margin-right: var(--scale-size-12);
+	}
+}

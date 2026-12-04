@@ -58,6 +58,17 @@
 			"includeConfiguratorOptionsHelpText": "Without this option the discount only applies to the base product price. When enabled, it also applies to the configurator options and setup/film costs.",
 			"applyAfterPreviousDiscountsLabel": "Calculate after previous discounts",
 			"applyAfterPreviousDiscountsHelpText": "The percentage is taken from the amount left after the discounts calculated before (promotions with a higher priority). Example prepayment: product price minus 4%, plus print, setup and film costs, and 2% of that."
+		},
+		"orderCreate": {
+			"actionConfigure": "Choose print options",
+			"modalTitle": "Print options",
+			"quantity": "Quantity: {quantity}",
+			"none": "– none –",
+			"noFields": "This product has no print options.",
+			"requiredError": "Please choose an option.",
+			"minimumQuantityHint": "Note: if the quantity is below the minimum quantity of a chosen option, it is raised automatically in the cart.",
+			"loadError": "The print options could not be loaded.",
+			"saveError": "The print options could not be applied."
 		}
 	}
 }

@@ -1,0 +1,63 @@
+{# Like the order detail: list button in front of the product name, opens the options with their prices #}
+{% block sw_order_line_items_grid_column_payload_options %}
+<div class="hmnet-order-create-item-product">
+    <mt-button
+        v-if="hmnetHasConfiguratorChildren(item)"
+        v-tooltip="{ message: $t('sw-order.detailBase.tooltipNestedLineItemsButton') }"
+        class="sw-order-line-items-grid__item-nested-indicator"
+        size="x-small"
+        variant="secondary"
+        @click="hmnetOpenNestedLineItems(item)"
+    >
+        <mt-icon
+            class="sw-order-line-items-grid__nested-indicator-icon"
+            name="regular-list-xs"
+            size="var(--scale-size-14)"
+        />
+    </mt-button>
+
+    {% parent %}
+</div>
+{% endblock %}
+
+{# Product row shows the product price only, options and setup/film costs are in the modal #}
+{% block sw_order_line_items_grid_sales_channel_grid_columns_unit_price_content %}
+<template v-else>
+    {{ currencyFilter(hmnetDisplayPrice(item, 'unitPrice'), currency.isoCode) }}
+</template>
+{% endblock %}
+
+{% block sw_order_line_items_grid_sales_channel_grid_columns_total_price_content %}
+{{ currencyFilter(hmnetDisplayPrice(item, 'totalPrice'), currency.isoCode) }}
+{% endblock %}
+
+{% block sw_order_line_items_grid_sales_channel_grid_actions_show %}
+<sw-context-menu-item
+    v-if="hmnetIsConfigurable(item)"
+    icon="regular-cog"
+    :disabled="!isCustomerActive || undefined"
+    @click="hmnetOpenConfigurator(item)"
+>
+    {{ $t('hmnet-configurator.orderCreate.actionConfigure') }}
+</sw-context-menu-item>
+
+{% parent %}
+{% endblock %}
+
+{% block sw_order_line_items_grid_sales_channel_grid_item_table %}
+{% parent %}
+
+<hmnet-order-cart-nested-line-items-modal
+    v-if="hmnetNestedLineItem"
+    :line-item="hmnetNestedLineItem"
+    :order="hmnetModalOrder"
+    @modal-close="hmnetCloseNestedLineItems"
+/>
+
+<hmnet-order-configurator-modal
+    v-if="hmnetConfiguratorItem"
+    :line-item="hmnetConfiguratorItem"
+    :sales-channel-id="salesChannelId"
+    @modal-close="hmnetCloseConfigurator"
+/>
+{% endblock %}
