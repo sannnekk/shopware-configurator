@@ -111,6 +111,12 @@
             </call>
         </service>
 
+        <service id="HMnet\Configurator\Controller\Admin\OrderCartEditController" public="true">
+            <argument type="service" id="Shopware\Core\Checkout\Cart\SalesChannel\CartService" />
+            <argument type="service" id="Shopware\Core\System\SalesChannel\Context\SalesChannelContextService" />
+            <tag name="controller.service_arguments" />
+        </service>
+
         <service id="HMnet\Configurator\Storefront\Controller\ConfiguratorCalculateController" public="true">
             <argument type="service" id="HMnet\Configurator\Service\ConfiguratorPriceService" />
             <tag name="controller.service_arguments" />

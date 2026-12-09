@@ -1,0 +1,192 @@
+{% block hmnet_configurator_position_editor_modal %}
+<sw-modal
+    class="hmnet-position-editor"
+    :title="$t('hmnet-configurator.positionEditor.title')"
+    variant="large"
+    @modal-close="onCancel"
+>
+    <p class="hmnet-position-editor__intro">
+        <strong>{{ lineItem.label }}</strong>
+        &middot; {{ $t('hmnet-configurator.positionEditor.quantity', { quantity }) }}
+    </p>
+
+    <table class="hmnet-position-editor__table">
+        <thead>
+            <tr>
+                <th class="hmnet-position-editor__col-label">{{ $t('hmnet-configurator.positionEditor.columnLabel') }}</th>
+                <th class="hmnet-position-editor__col-type">{{ $t('hmnet-configurator.positionEditor.columnType') }}</th>
+                <th class="hmnet-position-editor__col-price">{{ $t('hmnet-configurator.positionEditor.columnPrice') }}</th>
+                <th class="hmnet-position-editor__col-quantity">{{ $t('hmnet-configurator.positionEditor.columnQuantity') }}</th>
+                <th class="hmnet-position-editor__col-total">{{ $t('hmnet-configurator.positionEditor.columnTotal') }}</th>
+                <th class="hmnet-position-editor__col-actions"></th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {# Product (base) price #}
+            <tr class="hmnet-position-editor__row is--product">
+                <td>{{ $t('hmnet-configurator.positionEditor.productPrice') }}</td>
+                <td>{{ $t('hmnet-configurator.positionEditor.typeProduct') }}</td>
+                <td>
+                    <mt-number-field
+                        :model-value="basePrice"
+                        number-type="float"
+                        :digits="4"
+                        :min="0"
+                        size="small"
+                        :disabled="isSaving"
+                        @update:model-value="onBasePriceChange"
+                    />
+                </td>
+                <td class="hmnet-position-editor__number">{{ quantity }}</td>
+                <td class="hmnet-position-editor__number">{{ formatPrice(basePrice * quantity) }}</td>
+                <td></td>
+            </tr>
+
+            <tr
+                v-for="row in rows"
+                :key="row.id"
+                class="hmnet-position-editor__row"
+                :class="{ 'is--deleted': row.deleted, 'is--new': row.isNew }"
+            >
+                <td>
+                    <span v-if="row.deleted">{{ row.label }}</span>
+                    <mt-text-field
+                        v-else
+                        v-model="row.label"
+                        size="small"
+                        :placeholder="$t('hmnet-configurator.positionEditor.labelPlaceholder')"
+                        :disabled="isSaving"
+                    />
+                </td>
+                <td>{{ rowTypeLabel(row) }}</td>
+                <td>
+                    <span v-if="row.deleted">{{ formatPrice(row.price) }}</span>
+                    <mt-number-field
+                        v-else
+                        :model-value="row.price"
+                        number-type="float"
+                        :digits="4"
+                        :min="0"
+                        size="small"
+                        :disabled="isSaving"
+                        @update:model-value="(value) => onRowPriceChange(row, value)"
+                    />
+                </td>
+                <td class="hmnet-position-editor__number">
+                    {{ rowQuantity(row) }}
+                    <span
+                        v-if="row.isOneOff"
+                        class="hmnet-position-editor__hint"
+                    >
+                        {{ $t('hmnet-configurator.positionEditor.oneOff') }}
+                    </span>
+                </td>
+                <td class="hmnet-position-editor__number">{{ row.deleted ? '–' : formatPrice(rowTotal(row)) }}</td>
+                <td class="hmnet-position-editor__actions">
+                    <mt-button
+                        v-if="!row.deleted"
+                        v-tooltip="{ message: $t('hmnet-configurator.positionEditor.delete') }"
+                        size="x-small"
+                        variant="secondary"
+                        :disabled="isSaving"
+                        @click="onDeleteRow(row)"
+                    >
+                        <mt-icon
+                            name="regular-trash"
+                            size="var(--scale-size-14)"
+                        />
+                    </mt-button>
+                    <mt-button
+                        v-else
+                        v-tooltip="{ message: $t('hmnet-configurator.positionEditor.restore') }"
+                        size="x-small"
+                        variant="secondary"
+                        :disabled="isSaving"
+                        @click="onRestoreRow(row)"
+                    >
+                        <mt-icon
+                            name="regular-undo"
+                            size="var(--scale-size-14)"
+                        />
+                    </mt-button>
+                </td>
+            </tr>
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <td colspan="4">
+                    <mt-button
+                        size="small"
+                        variant="secondary"
+                        :disabled="isSaving"
+                        @click="onAddRow"
+                    >
+                        {{ $t('hmnet-configurator.positionEditor.addRow') }}
+                    </mt-button>
+                </td>
+                <td class="hmnet-position-editor__number hmnet-position-editor__total">{{ formatPrice(total) }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <p class="hmnet-position-editor__hint">
+        {{ $t('hmnet-configurator.positionEditor.hintQuantity') }}
+        {{ $t('hmnet-configurator.positionEditor.hintRecalculation') }}
+    </p>
+
+    <template #modal-footer>
+        <div class="hmnet-position-editor__footer">
+            <div>
+                <template v-if="isManual">
+                    <mt-button
+                        v-if="!showResetConfirm"
+                        size="small"
+                        variant="secondary"
+                        :disabled="isSaving"
+                        @click="showResetConfirm = true"
+                    >
+                        {{ $t('hmnet-configurator.positionEditor.reset') }}
+                    </mt-button>
+                    <span
+                        v-else
+                        class="hmnet-position-editor__reset-confirm"
+                    >
+                        {{ $t('hmnet-configurator.positionEditor.resetConfirm') }}
+                        <mt-button
+                            size="small"
+                            variant="critical"
+                            :is-loading="isSaving"
+                            @click="onReset"
+                        >
+                            {{ $t('hmnet-configurator.positionEditor.reset') }}
+                        </mt-button>
+                    </span>
+                </template>
+            </div>
+
+            <div>
+                <mt-button
+                    size="small"
+                    variant="secondary"
+                    :disabled="isSaving"
+                    @click="onCancel"
+                >
+                    {{ $t('global.default.cancel') }}
+                </mt-button>
+
+                <mt-button
+                    size="small"
+                    variant="primary"
+                    :is-loading="isSaving"
+                    @click="onSave"
+                >
+                    {{ $t('global.default.apply') }}
+                </mt-button>
+            </div>
+        </div>
+    </template>
+</sw-modal>
+{% endblock %}

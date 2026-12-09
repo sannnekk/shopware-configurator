@@ -68,7 +68,36 @@
 			"requiredError": "Bitte wähle eine Option.",
 			"minimumQuantityHint": "Hinweis: Unterschreitet die Menge die Mindestmenge einer gewählten Option, wird sie im Warenkorb automatisch erhöht.",
 			"loadError": "Die Druckoptionen konnten nicht geladen werden.",
-			"saveError": "Die Druckoptionen konnten nicht übernommen werden."
+			"saveError": "Die Druckoptionen konnten nicht übernommen werden.",
+			"manualResetHint": "Die Position wurde manuell bearbeitet: Diese Änderungen werden durch die neue Auswahl ersetzt."
+		},
+		"positionEditor": {
+			"action": "Positionen bearbeiten",
+			"title": "Positionen bearbeiten",
+			"quantity": "Menge: {quantity}",
+			"columnLabel": "Bezeichnung",
+			"columnType": "Art",
+			"columnPrice": "Einzelpreis",
+			"columnQuantity": "Menge",
+			"columnTotal": "Gesamt",
+			"productPrice": "Produktpreis (ohne Optionen)",
+			"typeProduct": "Produkt",
+			"typeOption": "Option",
+			"typeFree": "Zusatzposition",
+			"typeOneOff": "Einmalkosten",
+			"oneOff": "einmalig",
+			"labelPlaceholder": "Bezeichnung",
+			"labelRequired": "Bitte für jede Position eine Bezeichnung angeben.",
+			"delete": "Position löschen",
+			"restore": "Wiederherstellen",
+			"addRow": "+ Position hinzufügen",
+			"hintQuantity": "Die Menge der Optionen folgt immer der Produktmenge, Einrichtungs- und Filmkosten sind einmalige Beträge.",
+			"hintRecalculation": "Nach dem Speichern wird die Position nicht mehr vom Konfigurator neu berechnet (gelöschte Positionen bleiben gelöscht), bis sie zurückgesetzt wird.",
+			"reset": "Auf Konfigurator zurücksetzen",
+			"resetConfirm": "Manuelle Preise, Bezeichnungen und zusätzliche Positionen werden entfernt, gelöschte Positionen kommen nicht zurück.",
+			"saveError": "Die Positionen konnten nicht gespeichert werden.",
+			"badge": "manuell",
+			"badgeTooltip": "Positionen manuell bearbeitet: werden nicht vom Konfigurator neu berechnet"
 		}
 	}
 }

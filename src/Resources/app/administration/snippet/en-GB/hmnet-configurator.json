@@ -68,7 +68,36 @@
 			"requiredError": "Please choose an option.",
 			"minimumQuantityHint": "Note: if the quantity is below the minimum quantity of a chosen option, it is raised automatically in the cart.",
 			"loadError": "The print options could not be loaded.",
-			"saveError": "The print options could not be applied."
+			"saveError": "The print options could not be applied.",
+			"manualResetHint": "The position was edited manually: these changes are replaced by the new choice."
+		},
+		"positionEditor": {
+			"action": "Edit positions",
+			"title": "Edit positions",
+			"quantity": "Quantity: {quantity}",
+			"columnLabel": "Label",
+			"columnType": "Type",
+			"columnPrice": "Unit price",
+			"columnQuantity": "Quantity",
+			"columnTotal": "Total",
+			"productPrice": "Product price (without options)",
+			"typeProduct": "Product",
+			"typeOption": "Option",
+			"typeFree": "Additional position",
+			"typeOneOff": "One-off costs",
+			"oneOff": "one-off",
+			"labelPlaceholder": "Label",
+			"labelRequired": "Please enter a label for every position.",
+			"delete": "Delete position",
+			"restore": "Restore",
+			"addRow": "+ Add position",
+			"hintQuantity": "The option quantity always follows the product quantity, setup and film costs are one-off amounts.",
+			"hintRecalculation": "After saving, the position is no longer recalculated by the configurator (deleted positions stay deleted) until it is reset.",
+			"reset": "Reset to configurator",
+			"resetConfirm": "Manual prices, labels and additional positions are removed, deleted positions don't come back.",
+			"saveError": "The positions could not be saved.",
+			"badge": "manual",
+			"badgeTooltip": "Positions edited manually: not recalculated by the configurator"
 		}
 	}
 }

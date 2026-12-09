@@ -6,4 +6,7 @@
 	<!-- Import all attribute/annotation routes from the Storefront controllers -->
 	<import resource="../../Storefront/**/*Controller.php" type="attribute" />
 
+	<!-- Administration API controllers -->
+	<import resource="../../Controller/**/*Controller.php" type="attribute" />
+
 </routes>

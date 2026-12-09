@@ -1,16 +1,23 @@
 import template from './hmnet-order-configurator-modal.html.twig'
 import './hmnet-order-configurator-modal.scss'
+import patchProductLineItem from '../../util/patch-product-line-item'
+import deleteOrderLineItems from '../../util/delete-order-line-items'
 
 const { Component, Data, Mixin, Store, Utils } = Shopware
 
 const NONE = '__none__'
 
 /**
- * Admin order creation: choose the print options (configurator fields) of a product line item.
+ * Choose the print options (configurator fields) of a product line item in the administration.
  *
- * The choice is sent like the storefront does it: as payload "hmnetProductConfigurator"
+ * The choice is passed like the storefront does it: as payload "hmnetProductConfigurator"
  * ({ fieldId: possibilityId }) on the product line item. The plugin's cart collector/processor
  * then add the option line items, setup/film costs and minimum quantities.
+ *
+ * mode "cart": admin order creation, the product is added to the cart again with the payload
+ * mode "order": existing order, the payload is written to the product line item in the order
+ *   version and its option/setup/film line items are deleted. The order recalculation (emitted by
+ *   the grid after "saved") converts the order to a cart, where the processor rebuilds them.
  */
 Component.register('hmnet-order-configurator-modal', {
 	template,
@@ -19,7 +26,7 @@ Component.register('hmnet-order-configurator-modal', {
 
 	mixins: [Mixin.getByName('notification')],
 
-	emits: ['modal-close'],
+	emits: ['modal-close', 'saved'],
 
 	props: {
 		lineItem: {
@@ -27,9 +34,23 @@ Component.register('hmnet-order-configurator-modal', {
 			required: true,
 		},
 
+		mode: {
+			type: String,
+			required: false,
+			default: 'cart',
+			validator: (value) => ['order', 'cart'].includes(value),
+		},
+
 		salesChannelId: {
 			type: String,
-			required: true,
+			required: false,
+			default: null,
+		},
+
+		versionContext: {
+			type: Object,
+			required: false,
+			default: null,
 		},
 	},
 
@@ -47,6 +68,10 @@ Component.register('hmnet-order-configurator-modal', {
 	computed: {
 		fieldRepository() {
 			return this.repositoryFactory.create('hmnet_configurator_field')
+		},
+
+		lineItemRepository() {
+			return this.repositoryFactory.create('order_line_item')
 		},
 
 		missingRequiredFieldIds() {
@@ -87,13 +112,14 @@ Component.register('hmnet-order-configurator-modal', {
 		},
 
 		/**
-		 * Pre-fill from the current configuration: the option line items use the possibility id as id
+		 * Pre-fill from the current configuration: the option line items use the possibility id as
+		 * id in the cart, order line items keep it as identifier
 		 */
 		initSelection() {
 			const chosen = new Set(
 				Array.from(this.lineItem.children || [])
 					.filter((child) => child.type === 'hmnet-configurator')
-					.map((child) => child.id)
+					.flatMap((child) => [child.id, child.identifier])
 			)
 
 			const selection = {}
@@ -175,6 +201,12 @@ Component.register('hmnet-order-configurator-modal', {
 				return
 			}
 
+			if (this.mode === 'order') {
+				await this.saveToOrder()
+
+				return
+			}
+
 			const store = Store.get('swOrder')
 			const contextToken = store.cart.token
 			const oldId = this.lineItem.id
@@ -230,6 +262,43 @@ Component.register('hmnet-order-configurator-modal', {
 			)
 
 			Store.get('swOrder').setCart(response.data)
+		},
+
+		/**
+		 * Existing order: new configuration on the product line item, the old option/setup/film line
+		 * items are deleted. Manual edits of the position are discarded (the configurator calculates
+		 * it again).
+		 */
+		async saveToOrder() {
+			const context = this.versionContext
+			const toDelete = Array.from(this.lineItem.children || [])
+				.filter((child) => ['hmnet-configurator', 'hmnet-configurator-setup-film'].includes(child.type))
+				.map((child) => child.id)
+
+			const payload = { ...(this.lineItem.payload || {}) }
+			delete payload.hmnetManual
+			delete payload.hmnetConfiguratorBasePrice
+			payload.hmnetProductConfigurator = this.buildPayload()
+
+			this.isSaving = true
+
+			try {
+				if (toDelete.length > 0) {
+					await deleteOrderLineItems(this.lineItemRepository, toDelete, context)
+				}
+
+				await patchProductLineItem(this.lineItemRepository, this.lineItem, { payload }, context)
+				this.lineItem.payload = payload
+
+				this.$emit('saved')
+				this.$emit('modal-close')
+			} catch {
+				this.createNotificationError({
+					message: this.$t('hmnet-configurator.orderCreate.saveError'),
+				})
+			} finally {
+				this.isSaving = false
+			}
 		},
 
 		onCancel() {

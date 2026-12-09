@@ -32,6 +32,13 @@
             @update:model-value="(value) => onSelect(field.id, value)"
         />
 
+        <p
+            v-if="mode === 'order' && lineItem.payload && lineItem.payload.hmnetManual"
+            class="hmnet-order-configurator-modal__hint"
+        >
+            {{ $t('hmnet-configurator.orderCreate.manualResetHint') }}
+        </p>
+
         <p class="hmnet-order-configurator-modal__hint">
             {{ $t('hmnet-configurator.orderCreate.minimumQuantityHint') }}
         </p>

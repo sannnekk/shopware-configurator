@@ -1,0 +1,121 @@
+.hmnet-position-editor {
+	&__intro {
+		margin-bottom: 16px;
+	}
+
+	&__table {
+		width: 100%;
+		border-collapse: collapse;
+
+		th,
+		td {
+			padding: 6px 8px;
+			text-align: left;
+			vertical-align: middle;
+			border-bottom: 1px solid #d1d9e0;
+		}
+
+		th {
+			font-size: 12px;
+			font-weight: 600;
+			color: #52667a;
+		}
+
+		// The fields bring their own bottom margin
+		.mt-field,
+		.sw-field {
+			margin-bottom: 0;
+		}
+
+		tfoot td {
+			border-bottom: 0;
+			padding-top: 12px;
+		}
+	}
+
+	&__col-label {
+		width: 40%;
+	}
+
+	&__col-type {
+		width: 12%;
+	}
+
+	&__col-price {
+		width: 18%;
+	}
+
+	&__col-quantity,
+	&__col-total {
+		width: 12%;
+		text-align: right !important;
+	}
+
+	&__col-actions {
+		width: 6%;
+	}
+
+	&__number {
+		text-align: right !important;
+		white-space: nowrap;
+	}
+
+	&__row {
+		&.is--product td {
+			font-weight: 600;
+		}
+
+		&.is--deleted td {
+			color: #9aa8b5;
+			text-decoration: line-through;
+		}
+
+		&.is--deleted td:last-child {
+			text-decoration: none;
+		}
+	}
+
+	&__total {
+		font-weight: 600;
+	}
+
+	&__hint {
+		display: block;
+		margin-top: 12px;
+		color: #52667a;
+		font-size: 12px;
+	}
+
+	&__footer {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		width: 100%;
+
+		> div {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+	}
+
+	&__reset-confirm {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 13px;
+	}
+}
+
+// Order grids: marker for manually edited products
+.hmnet-manual-badge {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 1px 6px;
+	border-radius: 4px;
+	background: #fff3d6;
+	color: #8a5a00;
+	font-size: 11px;
+	line-height: 16px;
+	white-space: nowrap;
+}

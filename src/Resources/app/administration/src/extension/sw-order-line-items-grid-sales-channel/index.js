@@ -9,6 +9,7 @@ const { Component, Data } = Shopware
  *   sent as line item payload, the cart logic of the plugin does the rest (like in the storefront).
  * - Configured products look like in the order detail: list button in front of the name opening the
  *   nested line items modal (options with prices), the product row shows the product price only.
+ * - "Positionen bearbeiten" opens the position editor (manual prices/labels, delete/add rows).
  */
 Component.override('sw-order-line-items-grid-sales-channel', {
 	template,
@@ -20,6 +21,7 @@ Component.override('sw-order-line-items-grid-sales-channel', {
 			hmnetConfigurableProductIds: {},
 			hmnetConfiguratorItem: null,
 			hmnetNestedLineItem: null,
+			hmnetEditorItem: null,
 		}
 	},
 
@@ -139,6 +141,18 @@ Component.override('sw-order-line-items-grid-sales-channel', {
 
 		hmnetCloseConfigurator() {
 			this.hmnetConfiguratorItem = null
+		},
+
+		hmnetIsManual(item) {
+			return item?.payload?.hmnetManual === true
+		},
+
+		hmnetOpenPositionEditor(item) {
+			this.hmnetEditorItem = item
+		},
+
+		hmnetClosePositionEditor() {
+			this.hmnetEditorItem = null
 		},
 	},
 })

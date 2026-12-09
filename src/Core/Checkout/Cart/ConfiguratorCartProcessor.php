@@ -24,6 +24,20 @@ use Shopware\Core\Checkout\Cart\Tax\TaxCalculator;
 
 class ConfiguratorCartProcessor implements CartProcessorInterface
 {
+	/**
+	 * Product line item edited manually in the administration: its children are not rebuilt,
+	 * repriced from the configurator or forced to the product quantity anymore.
+	 */
+	public const PAYLOAD_MANUAL = 'hmnetManual';
+
+	/**
+	 * Child line item: manual unit price (setup/film: the one-off amount)
+	 */
+	public const PAYLOAD_MANUAL_UNIT_PRICE = 'hmnetManualUnitPrice';
+
+	// Child quantities always follow the product quantity: Shopware requires the quantity of a child
+	// to be a multiple of its parent's (LineItem::validateChildQuantity) when an order is recalculated.
+
 	private ConfiguratorLineItemHandler $configuratorFactory;
 
 	private SetupFilmLineItemHandler $setupFilmFactory;
@@ -62,6 +76,11 @@ class ConfiguratorCartProcessor implements CartProcessorInterface
 		$this->addSetupAndFilmPrices($toCalculate, $context);
 	}
 
+	public static function isManual(LineItem $lineItem): bool
+	{
+		return $lineItem->getPayloadValue(self::PAYLOAD_MANUAL) === true;
+	}
+
 	/**
 	 * Enforce minimum quantities based on selected options' price tiers
 	 */
@@ -70,7 +89,7 @@ class ConfiguratorCartProcessor implements CartProcessorInterface
 		foreach ($toCalculate->getLineItems()->filterType(LineItem::PRODUCT_LINE_ITEM_TYPE) as $lineItem) {
 			$lineItemData = $data->get($lineItem->getId());
 
-			if (!$lineItemData) {
+			if (!$lineItemData || self::isManual($lineItem)) {
 				continue;
 			}
 
@@ -210,6 +229,12 @@ class ConfiguratorCartProcessor implements CartProcessorInterface
 	private function addSetupAndFilmPrices(Cart $toCalculate, SalesChannelContext $context): void
 	{
 		foreach ($toCalculate->getLineItems()->filterType(LineItem::PRODUCT_LINE_ITEM_TYPE) as $lineItem) {
+			if (self::isManual($lineItem)) {
+				$this->addManualSetupAndFilmPrices($lineItem, $context);
+
+				continue;
+			}
+
 			$configuratorChildren = $lineItem->getChildren()->filterFlatByType(ConfiguratorLineItemHandler::TYPE);
 			$taxRules = $lineItem->getPrice()->getTaxRules();
 			$productId = $lineItem->getReferencedId();
@@ -285,16 +310,84 @@ class ConfiguratorCartProcessor implements CartProcessorInterface
 	}
 
 	/**
+	 * Manually edited products: the setup/film line items are kept as they are (deleted ones stay
+	 * deleted), only their (manual) amounts are recalculated and added to the product price.
+	 */
+	private function addManualSetupAndFilmPrices(LineItem $lineItem, SalesChannelContext $context): void
+	{
+		$parentPrice = $lineItem->getPrice();
+
+		if ($parentPrice === null) {
+			return;
+		}
+
+		// Without options adjustChildPrices() did not store the base price for the display
+		if ($lineItem->getChildren()->filterFlatByType(ConfiguratorLineItemHandler::TYPE) === []) {
+			$lineItem->setPayloadValue('hmnetConfiguratorBasePrice', [
+				'unit' => $parentPrice->getUnitPrice(),
+				'total' => $parentPrice->getTotalPrice()
+			]);
+		}
+
+		$taxRules = $parentPrice->getTaxRules();
+		$additionalTotal = 0.0;
+		$additionalTaxes = new CalculatedTaxCollection([]);
+
+		foreach ($lineItem->getChildren()->filterType(SetupFilmLineItemHandler::TYPE) as $child) {
+			$manualPrice = $child->getPayload()[self::PAYLOAD_MANUAL_UNIT_PRICE] ?? null;
+			$amount = is_numeric($manualPrice)
+				? (float) $manualPrice
+				: ($child->getPrice()?->getTotalPrice() ?? 0.0);
+			$amount = (float) max(0.0, $amount);
+
+			// One-off amount, like SetupFilmLineItemHandler::create()
+			$child->setPrice(new CalculatedPrice(
+				$amount,
+				$amount,
+				$this->calculateTaxes($amount, $taxRules, $context),
+				$taxRules,
+				1
+			));
+			$child->setQuantity($lineItem->getQuantity());
+
+			$additionalTotal += $amount;
+			PriceUtils::mergeTaxes($additionalTaxes, $child->getPrice()->getCalculatedTaxes());
+		}
+
+		if ($additionalTotal <= 0.0) {
+			return;
+		}
+
+		$quantity = max(1, $lineItem->getQuantity());
+		$parentTaxes = PriceUtils::cloneTaxes($parentPrice->getCalculatedTaxes());
+		PriceUtils::mergeTaxes($parentTaxes, $additionalTaxes);
+
+		$parentPrice->overwrite(
+			$parentPrice->getUnitPrice() + $additionalTotal / $quantity,
+			$parentPrice->getTotalPrice() + $additionalTotal,
+			$parentTaxes
+		);
+	}
+
+	/**
 	 * Build calculated price for a child line item
 	 */
 	private function buildChildPrice(LineItem $child, TaxRuleCollection $taxRules, SalesChannelContext $context): CalculatedPrice
 	{
 		$quantity = max(1, $child->getQuantity());
 		$payload = $child->getPayload();
-		$priceTiers = $payload['priceTiers'] ?? [];
-		$multiplicator = (float) ($payload['multiplicator'] ?? 1.0);
+		$manualUnitPrice = $payload[self::PAYLOAD_MANUAL_UNIT_PRICE] ?? null;
 
-		$unitPrice = FieldUtils::getPriceFromTiers($priceTiers, $quantity) * $multiplicator;
+		if (is_numeric($manualUnitPrice)) {
+			// Price set manually in the administration
+			$unitPrice = (float) $manualUnitPrice;
+		} else {
+			$priceTiers = $payload['priceTiers'] ?? [];
+			$multiplicator = (float) ($payload['multiplicator'] ?? 1.0);
+
+			$unitPrice = FieldUtils::getPriceFromTiers($priceTiers, $quantity) * $multiplicator;
+		}
+
 		$unitPrice = (float) max(0.0, $unitPrice);
 		$totalPrice = $unitPrice * $quantity;
 

@@ -7,3 +7,70 @@
     {{ currencyFilter(hmnetDisplayValue(item, 'totalPrice'), order.currency.isoCode, order.itemRounding.decimals) }}
 </span>
 {% endblock %}
+
+{% block sw_order_line_items_grid_column_payload_options %}
+{% parent %}
+
+<span
+    v-if="hmnetIsManual(item)"
+    v-tooltip="{ message: $t('hmnet-configurator.positionEditor.badgeTooltip') }"
+    class="hmnet-manual-badge"
+>
+    {{ $t('hmnet-configurator.positionEditor.badge') }}
+</span>
+{% endblock %}
+
+{% block sw_order_line_items_grid_grid_actions_extension %}
+{% parent %}
+
+<sw-context-menu-item
+    v-if="hmnetIsConfigurable(item) && !item.isNew()"
+    v-tooltip.left="{
+        message: $t('sw-privileges.tooltip.warning'),
+        disabled: editable,
+        showOnDisabledElements: true
+    }"
+    icon="regular-cog"
+    :disabled="!editable || undefined"
+    @click="hmnetOpenConfigurator(item)"
+>
+    {{ $t('hmnet-configurator.orderCreate.actionConfigure') }}
+</sw-context-menu-item>
+
+<sw-context-menu-item
+    v-if="hmnetHasConfiguratorChildren(item) && !item.isNew()"
+    v-tooltip.left="{
+        message: $t('sw-privileges.tooltip.warning'),
+        disabled: editable,
+        showOnDisabledElements: true
+    }"
+    icon="regular-pencil-s"
+    :disabled="!editable || undefined"
+    @click="hmnetOpenPositionEditor(item)"
+>
+    {{ $t('hmnet-configurator.positionEditor.action') }}
+</sw-context-menu-item>
+{% endblock %}
+
+{% block sw_order_line_items_nested_line_item_modal %}
+{% parent %}
+
+<hmnet-configurator-position-editor-modal
+    v-if="hmnetEditorItem"
+    :line-item="hmnetEditorItem"
+    mode="order"
+    :currency-iso-code="order.currency.isoCode"
+    :version-context="context"
+    @saved="hmnetOnOrderChanged"
+    @modal-close="hmnetClosePositionEditor"
+/>
+
+<hmnet-order-configurator-modal
+    v-if="hmnetConfiguratorItem"
+    :line-item="hmnetConfiguratorItem"
+    mode="order"
+    :version-context="context"
+    @saved="hmnetOnOrderChanged"
+    @modal-close="hmnetCloseConfigurator"
+/>
+{% endblock %}

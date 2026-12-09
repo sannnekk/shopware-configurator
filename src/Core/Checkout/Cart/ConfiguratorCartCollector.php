@@ -10,6 +10,7 @@ use Shopware\Core\Checkout\Cart\CartBehavior;
 use Shopware\Core\Checkout\Cart\CartDataCollectorInterface;
 use Shopware\Core\Checkout\Cart\LineItem\CartDataCollection;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
+use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityCollection;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
@@ -35,7 +36,20 @@ class ConfiguratorCartCollector implements CartDataCollectorInterface
 		foreach ($original->getLineItems() as $lineItem) {
 			$payload = $lineItem->getPayload()[self::PAYLOAD_KEY] ?? null;
 
-			if (!$payload || $lineItem->getType() !== LineItem::PRODUCT_LINE_ITEM_TYPE) {
+			if (!$payload || !\is_array($payload) || $lineItem->getType() !== LineItem::PRODUCT_LINE_ITEM_TYPE) {
+				continue;
+			}
+
+			// Only valid field => possibility ids (an invalid key would break the field search)
+			$payload = array_filter(
+				$payload,
+				static fn ($possibilityId, $fieldId): bool => Uuid::isValid((string) $fieldId) && Uuid::isValid((string) $possibilityId),
+				ARRAY_FILTER_USE_BOTH
+			);
+
+			if ($payload === []) {
+				$lineItem->removePayloadValue(self::PAYLOAD_KEY);
+
 				continue;
 			}
 
