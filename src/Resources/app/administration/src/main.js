@@ -1,6 +1,7 @@
 import './snippet'
 import './module/hmnet-configurator'
 import './extension/sw-product-detail'
+import './extension/sw-bulk-edit-product'
 import './extension/sw-promotion-v2-detail'
 import './extension/sw-promotion-discount-component'
 import './extension/sw-order-line-items-grid'

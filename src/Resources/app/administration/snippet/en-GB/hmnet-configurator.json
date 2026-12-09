@@ -98,6 +98,14 @@
 			"saveError": "The positions could not be saved.",
 			"badge": "manual",
 			"badgeTooltip": "Positions edited manually: not recalculated by the configurator"
+		},
+		"bulkEdit": {
+			"pricePercent": {
+				"label": "Change: advanced prices by percent",
+				"placeholder": "e.g. 5 or -3",
+				"helpText": "All advanced (tier) prices of the selected products are changed by this percentage (negative values lower prices). Rounded commercially to 2 decimals, e.g. 0.50 € +5% = 0.53 €.",
+				"conflictHint": "Cannot be combined with an advanced prices change above."
+			}
 		}
 	}
 }

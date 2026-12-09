@@ -1,0 +1,34 @@
+{% block sw_bulk_edit_product_content_advanced_prices %}
+{% parent %}
+
+<sw-container
+    columns="240px 1fr"
+    gap="32px"
+    class="sw-bulk-edit-change-field__container sw-bulk-edit-change-field-hmnetPricePercent"
+>
+    <div class="sw-bulk-edit-change-field-renderer__change-field">
+        <mt-checkbox
+            v-model:checked="hmnetPricePercent.active"
+            class="sw-bulk-edit-change-field__change"
+            :label="$tc('hmnet-configurator.bulkEdit.pricePercent.label')"
+            :help-text="$tc('hmnet-configurator.bulkEdit.pricePercent.helpText')"
+            :disabled="hmnetIsAdvancedPricesChanged"
+        />
+
+        <span v-if="hmnetIsAdvancedPricesChanged">
+            {{ $tc('hmnet-configurator.bulkEdit.pricePercent.conflictHint') }}
+        </span>
+    </div>
+
+    <mt-number-field
+        v-model="hmnetPricePercent.percent"
+        number-type="float"
+        :digits="2"
+        :min="-99.99"
+        :disabled="!hmnetPricePercent.active"
+        :placeholder="$tc('hmnet-configurator.bulkEdit.pricePercent.placeholder')"
+    >
+        <template #suffix>%</template>
+    </mt-number-field>
+</sw-container>
+{% endblock %}

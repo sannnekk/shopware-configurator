@@ -98,6 +98,14 @@
 			"saveError": "Die Positionen konnten nicht gespeichert werden.",
 			"badge": "manuell",
 			"badgeTooltip": "Positionen manuell bearbeitet: werden nicht vom Konfigurator neu berechnet"
+		},
+		"bulkEdit": {
+			"pricePercent": {
+				"label": "Ändern: Staffelpreise in Prozent",
+				"placeholder": "z. B. 5 oder -3",
+				"helpText": "Alle Staffelpreise der ausgewählten Produkte werden um diesen Prozentsatz geändert (negative Werte senken die Preise). Kaufmännisch auf 2 Nachkommastellen gerundet, z. B. 0,50 € +5 % = 0,53 €.",
+				"conflictHint": "Nicht kombinierbar mit einer Änderung der Erweiterten Preise oben."
+			}
 		}
 	}
 }
