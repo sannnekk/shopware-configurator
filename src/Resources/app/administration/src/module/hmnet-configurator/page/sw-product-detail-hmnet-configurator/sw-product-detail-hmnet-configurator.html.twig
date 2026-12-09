@@ -3,9 +3,6 @@
 		<mt-button variant="secondary" size="small" @click="onAddField" :disabled="isSaving">
 			{{ $tc('hmnet-configurator.toolbar.addPosition') }}
 		</mt-button>
-		<mt-button variant="primary" size="small" @click="onSaveFields" :disabled="isSaveDisabled" :loading="isSaving">
-			{{ $tc('hmnet-configurator.toolbar.save') }}
-		</mt-button>
 	</template>
 	<template #grid>
 		<sw-data-grid :data-source="fields" :columns="columns" :show-selection="false" :show-actions="true" :allow-inline-edit="true" :is-loading="isLoading" :skeleton-item-amount="5" :compact-mode="true">
