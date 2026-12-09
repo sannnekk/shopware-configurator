@@ -105,6 +105,18 @@
 				"placeholder": "z. B. 5 oder -3",
 				"helpText": "Alle Staffelpreise der ausgewählten Produkte werden um diesen Prozentsatz geändert (negative Werte senken die Preise). Kaufmännisch auf 2 Nachkommastellen gerundet, z. B. 0,50 € +5 % = 0,53 €.",
 				"conflictHint": "Nicht kombinierbar mit einer Änderung der Erweiterten Preise oben."
+			},
+			"configurator": {
+				"cardTitle": "Konfigurator",
+				"changeLabel": "Ändern: Konfigurator",
+				"helpText": "Überschreiben ersetzt alle Konfigurator-Positionen der ausgewählten Produkte, Hinzufügen hängt die Positionen an, Leeren entfernt alle Positionen. Namen werden in der aktuellen Sprache (und der Standardsprache) gespeichert.",
+				"editPositions": "Positionen anlegen | 1 Position bearbeiten | {count} Positionen bearbeiten",
+				"percentLabel": "Ändern: Konfigurator-Preise in Prozent",
+				"percentHelpText": "Ändert die gewählten Konfigurator-Preise der ausgewählten Produkte um diesen Prozentsatz (negative Werte senken die Preise). Kaufmännisch auf 2 Nachkommastellen gerundet.",
+				"percentBlockedHint": "Nicht verfügbar bei Überschreiben oder Leeren des Konfigurators.",
+				"targetTiers": "Staffelpreise",
+				"targetSetup": "Einrichtungspreise",
+				"targetFilm": "Filmpreise"
 			}
 		}
 	}

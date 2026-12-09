@@ -32,3 +32,136 @@
     </mt-number-field>
 </sw-container>
 {% endblock %}
+
+{% block sw_bulk_edit_product_content_advanced_prices_card %}
+{% parent %}
+
+<mt-card
+    class="hmnet-bulk-edit-configurator"
+    position-identifier="hmnet-bulk-edit-product-configurator"
+    :title="$tc('hmnet-configurator.bulkEdit.configurator.cardTitle')"
+>
+    <div class="sw-bulk-edit-change-field-renderer">
+        <sw-container
+            columns="240px 1fr"
+            gap="32px"
+            class="sw-bulk-edit-change-field__container sw-bulk-edit-change-field-hmnetConfigurator"
+        >
+            <div class="sw-bulk-edit-change-field-renderer__change-field">
+                <mt-checkbox
+                    v-model:checked="hmnetConfigurator.active"
+                    class="sw-bulk-edit-change-field__change"
+                    :label="$tc('hmnet-configurator.bulkEdit.configurator.changeLabel')"
+                    :help-text="$tc('hmnet-configurator.bulkEdit.configurator.helpText')"
+                />
+            </div>
+
+            <sw-bulk-edit-change-type
+                v-model:value="hmnetConfigurator.type"
+                allow-overwrite
+                allow-add
+                allow-clear
+            >
+                <template #value-field>
+                    <a
+                        v-if="hmnetConfigurator.type !== 'clear'"
+                        class="quick-link"
+                        role="link"
+                        tabindex="0"
+                        @click="hmnetShowConfiguratorModal = true"
+                        @keydown.enter="hmnetShowConfiguratorModal = true"
+                    >
+                        {{ $tc('hmnet-configurator.bulkEdit.configurator.editPositions', hmnetConfiguratorFieldCount, { count: hmnetConfiguratorFieldCount }) }}
+                        <mt-icon
+                            name="regular-long-arrow-right"
+                            size="var(--scale-size-16)"
+                        />
+                    </a>
+                </template>
+            </sw-bulk-edit-change-type>
+        </sw-container>
+
+        <sw-container
+            columns="240px 1fr"
+            gap="32px"
+            class="sw-bulk-edit-change-field__container sw-bulk-edit-change-field-hmnetConfiguratorPercent"
+        >
+            <div class="sw-bulk-edit-change-field-renderer__change-field">
+                <mt-checkbox
+                    v-model:checked="hmnetConfiguratorPercent.active"
+                    class="sw-bulk-edit-change-field__change"
+                    :label="$tc('hmnet-configurator.bulkEdit.configurator.percentLabel')"
+                    :help-text="$tc('hmnet-configurator.bulkEdit.configurator.percentHelpText')"
+                    :disabled="hmnetIsConfiguratorPercentBlocked"
+                />
+
+                <span v-if="hmnetIsConfiguratorPercentBlocked">
+                    {{ $tc('hmnet-configurator.bulkEdit.configurator.percentBlockedHint') }}
+                </span>
+            </div>
+
+            <div>
+                <mt-number-field
+                    v-model="hmnetConfiguratorPercent.percent"
+                    number-type="float"
+                    :digits="2"
+                    :min="-99.99"
+                    :disabled="!hmnetConfiguratorPercent.active"
+                    :placeholder="$tc('hmnet-configurator.bulkEdit.pricePercent.placeholder')"
+                >
+                    <template #suffix>%</template>
+                </mt-number-field>
+
+                <mt-checkbox
+                    v-model:checked="hmnetConfiguratorPercent.tiers"
+                    :label="$tc('hmnet-configurator.bulkEdit.configurator.targetTiers')"
+                    :disabled="!hmnetConfiguratorPercent.active"
+                />
+                <mt-checkbox
+                    v-model:checked="hmnetConfiguratorPercent.setup"
+                    :label="$tc('hmnet-configurator.bulkEdit.configurator.targetSetup')"
+                    :disabled="!hmnetConfiguratorPercent.active"
+                />
+                <mt-checkbox
+                    v-model:checked="hmnetConfiguratorPercent.film"
+                    :label="$tc('hmnet-configurator.bulkEdit.configurator.targetFilm')"
+                    :disabled="!hmnetConfiguratorPercent.active"
+                />
+            </div>
+        </sw-container>
+    </div>
+
+    <sw-modal
+        v-if="hmnetShowConfiguratorModal"
+        class="hmnet-bulk-edit-configurator__modal"
+        variant="full"
+        :title="$tc('hmnet-configurator.bulkEdit.configurator.cardTitle')"
+        @modal-close="hmnetShowConfiguratorModal = false"
+    >
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
+            <mt-button
+                variant="secondary"
+                size="small"
+                @click="hmnetOnAddConfiguratorField"
+            >
+                {{ $tc('hmnet-configurator.toolbar.addPosition') }}
+            </mt-button>
+        </div>
+
+        <hmnet-configurator-fields-editor
+            ref="hmnetConfiguratorEditor"
+            :fields="hmnetConfigurator.fields"
+        />
+
+        <template #modal-footer>
+            <mt-button
+                size="small"
+                variant="primary"
+                @click="hmnetShowConfiguratorModal = false"
+            >
+                {{ $tc('global.default.apply') }}
+            </mt-button>
+        </template>
+    </sw-modal>
+</mt-card>
+{% endblock %}
