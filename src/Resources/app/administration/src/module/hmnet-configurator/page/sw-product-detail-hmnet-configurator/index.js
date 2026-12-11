@@ -1,4 +1,5 @@
 import template from './sw-product-detail-hmnet-configurator.html.twig'
+import './sw-product-detail-hmnet-configurator.scss'
 
 const { Component, Mixin } = Shopware
 

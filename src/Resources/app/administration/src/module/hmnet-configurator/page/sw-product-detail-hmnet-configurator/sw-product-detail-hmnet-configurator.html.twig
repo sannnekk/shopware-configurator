@@ -1,4 +1,4 @@
-<mt-card :title="$tc('hmnet-configurator.general.cardTitle')" :subtitle="$tc('hmnet-configurator.general.cardSubtitle')" :large="true">
+<mt-card class="hmnet-configurator-card" :title="$tc('hmnet-configurator.general.cardTitle')" :subtitle="$tc('hmnet-configurator.general.cardSubtitle')" :large="true">
 	<template #headerRight>
 		<mt-button variant="secondary" size="small" @click="showImportModal = true" :disabled="isSaving || isLoading">
 			{{ $tc('hmnet-configurator.import.button') }}

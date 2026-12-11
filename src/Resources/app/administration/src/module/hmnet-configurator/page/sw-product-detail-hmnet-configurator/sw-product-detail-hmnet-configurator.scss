@@ -1,0 +1,4 @@
+/* The configurator table is wide: use the whole width of the page instead of the card's default max width */
+.sw-card-view .mt-card.hmnet-configurator-card {
+	max-width: none;
+}

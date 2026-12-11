@@ -15,3 +15,39 @@
 		}
 	}
 }
+
+/*
+	Wide tables: the table takes the width its content needs (at least the full card width)
+	instead of squeezing the columns into the card. When that is wider than the card, the grid
+	wrapper scrolls horizontally; the height stays the full table height (no vertical scrolling).
+	The extra `.sw-data-grid` in the selectors makes them win over the core grid styles.
+*/
+/*
+	The editor is a grid item of the card content (`.mt-card__content` is display: grid). Grid items
+	default to min-width: auto and would grow to the full table width, which the card then cuts off.
+	min-width: 0 keeps it at the card width, so the grid wrapper below scrolls instead.
+*/
+.hmnet-configurator-fields-editor {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.hmnet-configurator-fields-editor .sw-data-grid {
+	.sw-data-grid__wrapper {
+		overflow-x: auto;
+		overflow-y: hidden;
+	}
+
+	.sw-data-grid__table {
+		width: max-content;
+		min-width: 100%;
+	}
+
+	.sw-data-grid__cell--options .sw-data-grid__cell-content {
+		overflow: visible;
+	}
+
+	.hmnet-configurator-option-container {
+		min-width: max-content;
+	}
+}
