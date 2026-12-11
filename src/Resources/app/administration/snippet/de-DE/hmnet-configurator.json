@@ -118,6 +118,15 @@
 				"targetSetup": "Einrichtungspreise",
 				"targetFilm": "Filmpreise"
 			}
+		},
+		"import": {
+			"button": "Positionen übernehmen",
+			"modalTitle": "Positionen übernehmen",
+			"productLabel": "Produkt",
+			"productPlaceholder": "Produkt auswählen …",
+			"emptyTitle": "Dieses Produkt hat keine Konfigurator-Positionen.",
+			"apply": "Übernehmen",
+			"notification": "Keine Positionen übernommen. | 1 Position übernommen – zum Sichern bitte Speichern klicken. | {count} Positionen übernommen – zum Sichern bitte Speichern klicken."
 		}
 	}
 }

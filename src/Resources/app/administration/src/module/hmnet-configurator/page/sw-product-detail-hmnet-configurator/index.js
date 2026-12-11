@@ -7,6 +7,12 @@ Component.register('sw-product-detail-hmnet-configurator', {
 
 	mixins: [Mixin.getByName('notification')],
 
+	data() {
+		return {
+			showImportModal: false,
+		}
+	},
+
 	computed: {
 		configuratorStore() {
 			return Shopware.Store.get('hmnetConfiguratorProduct')
@@ -75,6 +81,16 @@ Component.register('sw-product-detail-hmnet-configurator', {
 	methods: {
 		onAddField() {
 			this.$refs.fieldsEditor?.addField()
+		},
+
+		onImport(fields) {
+			const count = this.configuratorStore.importFields(fields)
+
+			if (count > 0) {
+				this.createNotificationInfo({
+					message: this.$tc('hmnet-configurator.import.notification', count, { count }),
+				})
+			}
 		},
 
 		onFieldRemoved(field) {

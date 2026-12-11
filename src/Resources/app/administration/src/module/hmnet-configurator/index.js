@@ -2,6 +2,7 @@ import './store/hmnet-configurator-product.store'
 import './page/sw-product-detail-hmnet-configurator'
 import './component/hmnet-configurator-option-container'
 import './component/hmnet-configurator-fields-editor'
+import './component/hmnet-configurator-import-modal'
 import './component/hmnet-editable-field'
 import './component/hmnet-price-tier-editor'
 

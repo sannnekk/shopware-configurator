@@ -1,0 +1,61 @@
+<sw-modal
+	class="hmnet-configurator-import-modal"
+	variant="large"
+	:title="$tc('hmnet-configurator.import.modalTitle')"
+	@modal-close="$emit('modal-close')"
+>
+	<sw-entity-single-select
+		entity="product"
+		:value="sourceProductId"
+		:criteria="productCriteria"
+		:label="$tc('hmnet-configurator.import.productLabel')"
+		:placeholder="$tc('hmnet-configurator.import.productPlaceholder')"
+		display-variants
+		@update:value="onProductChange"
+	/>
+
+	<template v-if="sourceProductId">
+		<sw-data-grid
+			v-if="isLoading || sourceFields.length"
+			:key="sourceProductId"
+			:data-source="sourceFields"
+			:columns="columns"
+			:show-selection="true"
+			:show-actions="false"
+			:is-loading="isLoading"
+			:compact-mode="true"
+			:skeleton-item-amount="3"
+			@selection-change="onSelectionChange"
+		>
+			<template #column-name="{ item }">
+				{{ item.translated?.name || item.name || '—' }}
+			</template>
+
+		</sw-data-grid>
+
+		<sw-empty-state
+			v-else
+			:absolute="false"
+			:title="$tc('hmnet-configurator.import.emptyTitle')"
+		/>
+	</template>
+
+	<template #modal-footer>
+		<mt-button
+			size="small"
+			variant="secondary"
+			@click="$emit('modal-close')"
+		>
+			{{ $tc('global.default.cancel') }}
+		</mt-button>
+
+		<mt-button
+			size="small"
+			variant="primary"
+			:disabled="!hasSelection || isLoading"
+			@click="onImport"
+		>
+			{{ $tc('hmnet-configurator.import.apply') }}
+		</mt-button>
+	</template>
+</sw-modal>

@@ -118,6 +118,15 @@
 				"targetSetup": "Setup prices",
 				"targetFilm": "Film prices"
 			}
+		},
+		"import": {
+			"button": "Copy positions",
+			"modalTitle": "Copy positions",
+			"productLabel": "Product",
+			"productPlaceholder": "Select product …",
+			"emptyTitle": "This product has no configurator positions.",
+			"apply": "Copy",
+			"notification": "No positions copied. | 1 position copied – click Save to keep it. | {count} positions copied – click Save to keep them."
 		}
 	}
 }

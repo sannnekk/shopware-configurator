@@ -1,5 +1,8 @@
 <mt-card :title="$tc('hmnet-configurator.general.cardTitle')" :subtitle="$tc('hmnet-configurator.general.cardSubtitle')" :large="true">
 	<template #headerRight>
+		<mt-button variant="secondary" size="small" @click="showImportModal = true" :disabled="isSaving || isLoading">
+			{{ $tc('hmnet-configurator.import.button') }}
+		</mt-button>
 		<mt-button variant="secondary" size="small" @click="onAddField" :disabled="isSaving">
 			{{ $tc('hmnet-configurator.toolbar.addPosition') }}
 		</mt-button>
@@ -13,6 +16,13 @@
 			:is-loading="isLoading"
 			:disabled="isSaving"
 			@field-removed="onFieldRemoved"
+		/>
+
+		<hmnet-configurator-import-modal
+			v-if="showImportModal"
+			:current-product-id="productId"
+			@import="onImport"
+			@modal-close="showImportModal = false"
 		/>
 	</template>
 </mt-card>

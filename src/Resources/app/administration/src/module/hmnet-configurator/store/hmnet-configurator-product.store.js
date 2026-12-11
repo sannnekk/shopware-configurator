@@ -22,6 +22,74 @@ export function createEmptyCollection(entityName) {
 	return new EntityCollection(entityName, entityName, Shopware.Context.api)
 }
 
+/**
+ * Criteria for the configurator positions of a product incl. options and possibilities,
+ * sorted like the editor shows them.
+ */
+export function createFieldsCriteria(productId) {
+	const criteria = new Criteria(1, 50)
+
+	criteria.addFilter(Criteria.equals('productId', productId))
+	criteria.addSorting(Criteria.sort('position', 'ASC'))
+	criteria.addAssociation('options.possibilities')
+	criteria.addSorting(Criteria.sort('options.position', 'ASC'))
+	criteria.addSorting(Criteria.sort('options.possibilities.position', 'ASC'))
+
+	return criteria
+}
+
+function sortByPosition(collection) {
+	return Array.from(collection ?? []).toSorted(
+		(a, b) => (a.position ?? 0) - (b.position ?? 0)
+	)
+}
+
+/**
+ * Creates new (unsaved) copies of the given positions incl. options and possibilities.
+ * Translated names are copied in the current admin language.
+ */
+function copyField(source, productId, position) {
+	const repositoryFactory = Shopware.Service('repositoryFactory')
+	const context = Shopware.Context.api
+
+	const field = repositoryFactory.create('hmnet_configurator_field').create(context)
+	field.productId = productId
+	field.position = position
+	field.name = source.translated?.name ?? source.name ?? ''
+	field.isRequired = !!source.isRequired
+	field.isVisible = !!source.isVisible
+	field.options = createEmptyCollection('hmnet_configurator_option')
+
+	sortByPosition(source.options).forEach((sourceOption, optionIndex) => {
+		const option = repositoryFactory.create('hmnet_configurator_option').create(context)
+		option.fieldId = field.id
+		option.position = optionIndex + 1
+		option.name = sourceOption.translated?.name ?? sourceOption.name ?? ''
+		option.setupPrice = sourceOption.setupPrice ?? null
+		option.filmPrice = sourceOption.filmPrice ?? null
+		option.priceTiers = Array.isArray(sourceOption.priceTiers)
+			? sourceOption.priceTiers.map((tier) => ({ ...tier }))
+			: null
+		option.possibilities = createEmptyCollection('hmnet_configurator_option_possibility')
+
+		sortByPosition(sourceOption.possibilities).forEach((sourcePossibility, possibilityIndex) => {
+			const possibility = repositoryFactory
+				.create('hmnet_configurator_option_possibility')
+				.create(context)
+			possibility.optionId = option.id
+			possibility.position = possibilityIndex + 1
+			possibility.name = sourcePossibility.translated?.name ?? sourcePossibility.name ?? ''
+			possibility.multiplicator = sourcePossibility.multiplicator ?? 1
+
+			option.possibilities.add(possibility)
+		})
+
+		field.options.add(option)
+	})
+
+	return field
+}
+
 Shopware.Store.register({
 	id: 'hmnetConfiguratorProduct',
 
@@ -63,17 +131,9 @@ Shopware.Store.register({
 
 			this.isLoading = true
 
-			const criteria = new Criteria(1, 50)
-
-			criteria.addFilter(Criteria.equals('productId', productId))
-			criteria.addSorting(Criteria.sort('position', 'ASC'))
-			criteria.addAssociation('options.possibilities')
-			criteria.addSorting(Criteria.sort('options.position', 'ASC'))
-			criteria.addSorting(Criteria.sort('options.possibilities.position', 'ASC'))
-
 			try {
 				const result = await getFieldRepository().search(
-					criteria,
+					createFieldsCriteria(productId),
 					Shopware.Context.api
 				)
 
@@ -109,6 +169,25 @@ Shopware.Store.register({
 			} finally {
 				this.isLoading = false
 			}
+		},
+
+		/**
+		 * Appends unsaved copies of the given positions (e.g. of another product). They are
+		 * persisted with the next save like positions added by hand.
+		 */
+		importFields(sourceFields) {
+			if (!this.fields || !this.loadedProductId) {
+				return 0
+			}
+
+			const sources = Array.from(sourceFields ?? [])
+
+			sources.forEach((source) => {
+				// Appended after the existing positions
+				this.fields.add(copyField(source, this.loadedProductId, this.fields.length))
+			})
+
+			return sources.length
 		},
 
 		hasChanges() {
